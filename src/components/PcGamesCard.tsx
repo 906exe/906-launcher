@@ -53,11 +53,11 @@ export function PcGamesCard({
           </div>
           <p className="mt-1 text-xs text-white/45 max-w-xl leading-relaxed">
             {pick(
-              "906 repère au démarrage les jeux installés hors des launchers (itch.io, GOG hors-ligne, jeux indépendants…) grâce à leur moteur (Unity, Unreal, Godot…). Seuls les vrais jeux sont listés, pas les logiciels.",
-              "At startup 906 spots games installed outside the launchers (itch.io, offline GOG, indie games…) from their engine (Unity, Unreal, Godot…). Only real games are listed, not apps.",
-              "Al iniciar, 906 detecta juegos instalados fuera de los launchers (itch.io, GOG sin conexión, indies…) por su motor (Unity, Unreal, Godot…). Solo se listan juegos, no programas.",
-              "Beim Start findet 906 Spiele außerhalb der Launcher (itch.io, Offline-GOG, Indies…) anhand ihrer Engine (Unity, Unreal, Godot…). Nur echte Spiele, keine Programme.",
-              "Przy starcie 906 wykrywa gry zainstalowane poza launcherami (itch.io, GOG offline, indie…) po ich silniku (Unity, Unreal, Godot…). Tylko gry, nie programy."
+              "906 repère au démarrage les jeux installés hors des launchers (itch.io, GOG hors-ligne, jeux indépendants…) grâce à leur moteur (Unity, Unreal, Godot…), leurs fichiers de données et les marqueurs d'émulateur. Seuls les vrais jeux sont listés, pas les logiciels.",
+              "At startup 906 spots games installed outside the launchers (itch.io, offline GOG, indie games…) from their engine (Unity, Unreal, Godot…), game data files and emulator markers. Only real games are listed, not apps.",
+              "Al iniciar, 906 detecta juegos instalados fuera de los launchers (itch.io, GOG sin conexión, indies…) por su motor (Unity, Unreal, Godot…), sus datos y marcadores de emulador. Solo se listan juegos, no programas.",
+              "Beim Start findet 906 Spiele außerhalb der Launcher (itch.io, Offline-GOG, Indies…) anhand ihrer Engine (Unity, Unreal, Godot…), Spieldaten und Emulator-Markern. Nur echte Spiele, keine Programme.",
+              "Przy starcie 906 wykrywa gry zainstalowane poza launcherami (itch.io, GOG offline, indie…) po ich silniku (Unity, Unreal, Godot…), plikach danych i znacznikach emulatora. Tylko gry, nie programy."
             )}
           </p>
         </div>

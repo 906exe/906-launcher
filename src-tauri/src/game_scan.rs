@@ -1,5 +1,6 @@
 //! Finds games installed outside the supported launchers (DRM-free, itch.io,
-//! standalone installers…) by their engine files, not by every .exe on disk.
+//! standalone installers, cracked repacks…) by their engine files, game data
+//! and emulator/repack markers — never by every .exe on disk.
 //!
 //! Fast by design: only likely roots (game folders on every drive, Program
 //! Files vendors), depth ≤ 4, one thread per root, a folder recognised as a
@@ -16,11 +17,25 @@ pub struct FoundGame {
     pub name: String,
     pub exe_path: String,
     pub dir: String,
-    /// "Unity", "Unreal", "Godot", "GameMaker", "Ren'Py", "RPG Maker" or "Steam/Epic SDK".
+    /// "Unity", "Unreal", "Godot", "GameMaker", "Ren'Py", "RPG Maker",
+    /// "Steam/Epic SDK" or "Standalone" (DRM-free / cracked repack).
     pub engine: String,
 }
 
 const MAX_DEPTH: u8 = 4;
+
+/// Content folders that, when several sit next to each other, mark a game folder
+/// even without engine files (old DRM-free / repacked titles).
+const GAME_CONTENT_DIRS: &[&str] = &[
+    "audio", "sound", "music", "movies", "video", "textures", "levels", "maps",
+    "models", "paks", "localization", "cutscenes", "shaders", "animations",
+];
+
+/// Data files that almost never ship with a normal desktop app.
+const GAME_ASSETS: &[&str] = &[
+    "pak", "pck", "assets", "bundle", "unity3d", "uasset", "umap", "bsa", "ba2", "vpk",
+    "wad", "pk3", "pk4", "mpq", "rpf", "ucas", "utoc", "forge", "bdt",
+];
 
 /// Folder names never worth entering.
 fn skip_dir(name: &str) -> bool {
@@ -37,9 +52,107 @@ fn skip_dir(name: &str) -> bool {
                 | "ubisoft" | "ea games" | "electronic arts" | "gog galaxy" | "rockstar games"
                 | "battle.net" | "xboxgames" | "modifiablewindowsapps" | "google" | "mozilla firefox"
                 | "java" | "python" | "git" | "cmake" | "llvm" | "android" | "jetbrains"
-                | "packages" | "redist" | "_commonredist" | "directx" | "vcredist" | "logs" | "cache"
-                | "venv" | "site-packages" | "__pycache__" | "target" | "dist" | "obj" | "temp" | "tmp"
+                | "packages" | "redist" | "_redist" | "_commonredist" | "directx" | "vcredist" | "logs" | "cache"
+                | "venv" | "site-packages" | "__pycache__" | "target" | "dist" | "obj" | "temp" | "tmp" | "onedrive"
+                | "crack" | "cracks" | "installer" | "installers" | "support" | "docs" | "manual"
+                | "tools" | "mods" | "save" | "saves" | "screenshots" | "benchmark" | "benchmarks"
+                | "update" | "updates" | "patch" | "patches" | "dlc" | "bonus" | "soundtrack" | "ost"
         )
+}
+
+/// Files/folders left behind by scene repacks and DRM emulators (Goldberg,
+/// CODEX, RUNE, FitGirl, DODI, ElAmigos…) — a standalone/cracked install.
+fn is_repack_marker(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    if n.ends_with(".exe") {
+        return false;
+    }
+    [
+        "codex.nfo", "plaza.nfo", "rune.nfo", "empress.nfo", "fitgirl", "dodi", "elamigos",
+        "skidrow", "reloaded", "prophet", "hoodlum", "goldberg", "onlinefix", "steamemu",
+        "smartsteamemu", "creamapi", "cream_api", "coldclientloader", "repack", "crack",
+        "steam_emu.ini", "steam_appid.txt", "steam_settings", "steam_api64.cdx", "steam_api.cdx",
+        "codex.ini", "rune.ini", "ali213.ini", "3dmgame.ini", "uplay_r1_loader", "onlinefix.ini",
+        "goldberg_emu", "emp.dll", "winmm.dll",
+    ]
+    .iter()
+    .any(|m| n == *m || n.contains(m))
+}
+
+/// Engine / middleware DLLs that ship with real games and almost never with
+/// plain desktop apps.
+fn is_game_sdk(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    [
+        "steam_api64.dll", "steam_api.dll", "steamclient64.dll", "steamclient.dll",
+        "eossdk-win64-shipping.dll", "eossdk-win32-shipping.dll", "galaxy.dll", "goggame-",
+        "bink2w64.dll", "binkw64.dll", "bink2w32.dll", "binkw32.dll", "fmod.dll", "fmodex.dll",
+        "fmodstudio.dll", "physxloader.dll", "physxcore.dll", "d3dx9_", "d3dx10_", "d3dx11_",
+        "openal32.dll", "cri_ware", "dinput8.dll", "xinput1_3.dll", "xinput9_1_0.dll",
+    ]
+    .iter()
+    .any(|m| n == *m || n.starts_with(m))
+}
+
+fn is_game_asset(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    GAME_ASSETS.iter().any(|ext| n.ends_with(&format!(".{ext}")))
+}
+
+fn is_app_exe(stem: &str) -> bool {
+    let s = stem.to_ascii_lowercase();
+    const APPS: &[&str] = &[
+        "chrome", "firefox", "msedge", "opera", "brave", "discord", "slack", "teams", "zoom",
+        "obs", "obs64", "vlc", "spotify", "steam", "steamwebhelper", "epicgameslauncher",
+        "galaxyclient", "battle.net", "uplay", "ubisoftconnect", "eadesktop", "origin",
+        "rockstar", "socialclub", "7zfm", "winrar", "notepad", "code", "devenv", "idea64",
+        "pycharm", "blender", "photoshop", "illustrator", "premiere", "afterfx", "audition",
+        "handbrake", "qbittorrent", "utorrent", "thunderbird", "outlook", "excel", "winword",
+        "powerpnt", "acrobat", "acrord32", "calculator", "explorer", "cmd", "powershell",
+        "windowsterminal", "nvidia", "geforce", "radeon", "msi", "asus", "armoury", "icue",
+        "logitech", "razer", "corsair", "wallpaper32", "rainmeter", "bluestacks",
+        "virtualbox", "vmware",
+    ];
+    APPS.contains(&s.as_str())
+}
+
+fn is_app_folder_name(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    const APPS: &[&str] = &[
+        "google", "microsoft", "mozilla", "adobe", "jetbrains", "python", "nodejs", "git",
+        "cmake", "llvm", "obs-studio", "discord", "slack", "zoom", "spotify", "steam",
+        "epic games", "riot games", "battle.net", "ubisoft", "ea games", "electronic arts",
+        "gog galaxy", "rockstar games", "windowsapps", "common files", "nvidia", "amd", "intel",
+        "realtek", "logitech", "razer", "corsair", "msi", "asus", "bluestacks", "android",
+        "virtualbox", "vmware", "unity", "unreal engine",
+    ];
+    APPS.contains(&n.as_str())
+}
+
+/// Desktop apps that happen to be big and carry a data folder.
+fn looks_like_app(files: &[String], dirs: &[String]) -> bool {
+    let has_file = |n: &str| files.iter().any(|f| f.eq_ignore_ascii_case(n));
+    let has_dir = |n: &str| dirs.iter().any(|d| d.eq_ignore_ascii_case(n));
+    if has_file("libcef.dll") || has_file("chrome_elf.dll") || has_file("app.asar")
+        || (has_file("resources.pak") && has_file("icudtl.dat"))
+    {
+        return true;
+    }
+    if files.iter().any(|f| {
+        let n = f.to_ascii_lowercase();
+        n.ends_with(".deps.json") || n.ends_with(".runtimeconfig.json") || n.ends_with(".exe.config")
+    }) {
+        return true;
+    }
+    if files.iter().any(|f| f.to_ascii_lowercase().ends_with(".pyc"))
+        || has_file("python3.dll")
+        || has_file("python310.dll")
+        || has_file("python311.dll")
+        || has_file("python312.dll")
+    {
+        return true;
+    }
+    has_dir("jre") || has_dir("node_modules")
 }
 
 fn is_helper_exe(stem: &str) -> bool {
@@ -58,17 +171,26 @@ fn norm(s: &str) -> String {
 
 /// Recognises a game folder from its file listing; returns (engine, exe).
 pub fn detect_game(dir: &Path, files: &[String], dirs: &[String]) -> Option<(&'static str, PathBuf)> {
+    // A desktop app can carry big data folders too; those are never games.
+    if looks_like_app(files, dirs) {
+        return None;
+    }
     let has_file = |n: &str| files.iter().any(|f| f.eq_ignore_ascii_case(n));
     let has_dir = |n: &str| dirs.iter().any(|d| d.eq_ignore_ascii_case(n));
+    let stem = |f: &str| f[..f.len() - 4].to_string();
     let exes: Vec<&String> = files
         .iter()
         .filter(|f| f.to_ascii_lowercase().ends_with(".exe"))
-        .filter(|f| !is_helper_exe(f.trim_end_matches(".exe").trim_end_matches(".EXE")))
+        .filter(|f| {
+            let s = stem(f).to_ascii_lowercase();
+            !is_helper_exe(&s) && !is_app_exe(&s)
+        })
         .collect();
     if exes.is_empty() {
         return None;
     }
-    let stem = |f: &str| f[..f.len() - 4].to_string();
+    // Main exe candidates: games are binaries of at least a few hundred KB.
+    let exe_size = |f: &str| fs::metadata(dir.join(f)).map(|m| m.len()).unwrap_or(0);
 
     let engine = if has_file("UnityPlayer.dll") || has_file("GameAssembly.dll") {
         // The game exe has a matching "<name>_Data" folder.
@@ -76,7 +198,7 @@ pub fn detect_game(dir: &Path, files: &[String], dirs: &[String]) -> Option<(&'s
             return Some(("Unity", dir.join(exe.as_str())));
         }
         "Unity"
-    } else if has_dir("Engine") {
+    } else if has_dir("Engine") && (has_dir("Content") || has_dir("Binaries")) {
         "Unreal"
     } else if exes.iter().any(|e| has_file(&format!("{}.pck", stem(e)))) {
         "Godot"
@@ -90,6 +212,22 @@ pub fn detect_game(dir: &Path, files: &[String], dirs: &[String]) -> Option<(&'s
         "RPG Maker"
     } else if has_file("steam_api64.dll") || has_file("steam_api.dll") || has_file("EOSSDK-Win64-Shipping.dll") {
         "Steam/Epic SDK"
+    } else if files.iter().any(|f| is_repack_marker(f)) || dirs.iter().any(|d| is_repack_marker(d)) {
+        "Standalone"
+    } else if is_ue_binary_dir(dir) {
+        // Unreal retail build without the SDK: "<Game>/Binaries/Win64/<Game>.exe".
+        "Unreal"
+    } else if exes.iter().any(|e| exe_size(e) >= 500_000)
+        && (files.iter().any(|f| is_game_asset(f))
+            || files.iter().any(|f| is_game_sdk(f))
+            || dirs
+                .iter()
+                .filter(|d| GAME_CONTENT_DIRS.iter().any(|g| d.eq_ignore_ascii_case(g)))
+                .count()
+                >= 2)
+    {
+        // DRM-free / standalone / repacked copy recognised by game data files.
+        "Standalone"
     } else {
         return None;
     };
@@ -101,8 +239,18 @@ pub fn detect_game(dir: &Path, files: &[String], dirs: &[String]) -> Option<(&'s
         .find(|e| !folder.is_empty() && (norm(&stem(e)) == folder || folder.starts_with(&norm(&stem(e)))))
         .or_else(|| exes.iter().find(|e| has_file(&format!("{}.pck", stem(e)))))
         .copied()
-        .or_else(|| exes.iter().max_by_key(|e| fs::metadata(dir.join(e.as_str())).map(|m| m.len()).unwrap_or(0)).copied())?;
+        .or_else(|| exes.iter().max_by_key(|e| exe_size(e)).copied())?;
     Some((engine, dir.join(exe.as_str())))
+}
+
+/// `<Game>/Binaries/Win64` or `Win32` — where Unreal ships the game executable.
+fn is_ue_binary_dir(dir: &Path) -> bool {
+    let parts: Vec<String> = dir
+        .components()
+        .filter_map(|c| c.as_os_str().to_str().map(|s| s.to_ascii_lowercase()))
+        .collect();
+    parts.iter().any(|p| p == "binaries")
+        && parts.iter().any(|p| p == "win64" || p == "win32")
 }
 
 /// "the_witness" / "TheWitness" → "The Witness".
@@ -171,7 +319,7 @@ fn scan_root(root: &Path, known: &HashSet<String>, out: &Mutex<Vec<FoundGame>>) 
         }
         if depth < MAX_DEPTH {
             for d in dirs {
-                if !skip_dir(&d) {
+                if !skip_dir(&d) && !is_app_folder_name(&d) {
                     stack.push((dir.join(d), depth + 1));
                 }
             }
@@ -257,7 +405,7 @@ mod tests {
         let (engine, exe) = detect_game(dir, &s(&["hollow_knight.exe", "UnityPlayer.dll", "UnityCrashHandler64.exe"]), &s(&["hollow_knight_Data"])).unwrap();
         assert_eq!((engine, exe.file_name().unwrap().to_str().unwrap()), ("Unity", "hollow_knight.exe"));
 
-        let (engine, _) = detect_game(Path::new("C:/Games/Foo"), &s(&["Foo.exe"]), &s(&["Engine", "Foo"])).unwrap();
+        let (engine, _) = detect_game(Path::new("C:/Games/Foo"), &s(&["Foo.exe"]), &s(&["Engine", "Content"])).unwrap();
         assert_eq!(engine, "Unreal");
 
         let (engine, exe) = detect_game(Path::new("C:/Games/Brotato"), &s(&["Brotato.exe", "Brotato.pck"]), &[]).unwrap();
@@ -266,6 +414,89 @@ mod tests {
         // A regular app with only an uninstaller is not a game.
         assert!(detect_game(Path::new("C:/Program Files/7-Zip"), &s(&["7zFM.exe", "Uninstall.exe"]), &[]).is_none());
         assert!(detect_game(Path::new("C:/Tools/x"), &s(&["unins000.exe", "UnityPlayer.dll"]), &[]).is_none());
+    }
+
+    #[test]
+    fn cracked_and_standalone_are_recognised() {
+        // Repack with a crack-only marker (no engine files left).
+        let (engine, exe) = detect_game(
+            Path::new("C:/Games/Some Game"),
+            &s(&["SomeGame.exe", "steam_api64.cdx", "FitGirl repack.nfo"]),
+            &[],
+        )
+        .unwrap();
+        assert_eq!((engine, exe.file_name().unwrap().to_str().unwrap()), ("Standalone", "SomeGame.exe"));
+
+        // Goldberg / Steam emu: both the cracked Steam DLL and the settings folder.
+        let (engine, _) = detect_game(
+            Path::new("C:/Games/Indie"),
+            &s(&["Indie.exe", "steam_api64.dll", "steam_emu.ini", "GameAssembly.dll"]),
+            &s(&["steam_settings", "Indie_Data"]),
+        )
+        .unwrap();
+        assert_eq!(engine, "Unity");
+
+        let (engine, _) = detect_game(
+            Path::new("C:/Games/Indie2"),
+            &s(&["Indie2.exe", "steam_api64.dll"]),
+            &[],
+        )
+        .unwrap();
+        assert_eq!(engine, "Steam/Epic SDK");
+
+        // A repack marker folder alone is enough.
+        let (engine, _) = detect_game(
+            Path::new("C:/Games/OldGame"),
+            &s(&["OldGame.exe"]),
+            &s(&["steam_settings"]),
+        )
+        .unwrap();
+        assert_eq!(engine, "Standalone");
+
+        // Unreal retail layout without the SDK dll next to the exe.
+        let (engine, exe) = detect_game(
+            Path::new("C:/Games/Whatever/Binaries/Win64"),
+            &s(&["Whatever-Win64-Shipping.exe"]),
+            &[],
+        )
+        .unwrap();
+        assert_eq!((engine, exe.file_name().unwrap().to_str().unwrap()), ("Unreal", "Whatever-Win64-Shipping.exe"));
+
+        // A Chromium/Electron app with a data folder is never a game.
+        assert!(detect_game(
+            Path::new("C:/Program Files/SomeApp"),
+            &s(&["SomeApp.exe", "libcef.dll", "resources.pak"]),
+            &s(&["data", "locales"])
+        )
+        .is_none());
+
+        // A random tool with an exe but no game data is not a game.
+        assert!(detect_game(Path::new("C:/Tools/Tool"), &s(&["Tool.exe"]), &[]).is_none());
+    }
+
+    #[test]
+    fn game_data_folder_with_big_exe_is_standalone() {
+        let root = std::env::temp_dir().join("906_scan_test_standalone");
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("data")).unwrap();
+        let exe = root.join("Game.exe");
+        let f = fs::File::create(&exe).unwrap();
+        f.set_len(600_000).unwrap();
+        let files = s(&["Game.exe", "levels.pak"]);
+        let dirs = s(&["data"]);
+        let (engine, found) = detect_game(&root, &files, &dirs).unwrap();
+        assert_eq!(engine, "Standalone");
+        assert_eq!(found, exe);
+
+        // Old DRM-free title without engine or pak: models + audio + a big exe.
+        let files = s(&["Game.exe"]);
+        let dirs = s(&["models", "audio"]);
+        let (engine, _) = detect_game(&root, &files, &dirs).unwrap();
+        assert_eq!(engine, "Standalone");
+
+        // A single content folder next to a big exe is not enough.
+        assert!(detect_game(&root, &s(&["Game.exe"]), &s(&["Engine"])).is_none());
+        let _ = fs::remove_dir_all(&root);
     }
 
     /// Real scan on this PC: `cargo test -- --ignored pc_scan_real --nocapture`

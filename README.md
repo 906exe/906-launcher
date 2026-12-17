@@ -24,7 +24,9 @@ It is built with Tauri and Rust: a small native app, not an Electron wrapper.
   Rockstar Games Launcher, Xbox / Microsoft Store, Roblox, RecompLauncher and HoYoverse (Genshin Impact,
   Honkai: Star Rail, Zenless Zone Zero, Honkai Impact 3rd).
 - **Games outside the stores:** at startup 906 scans your drives for games installed on their own (itch.io,
-  DRM-free, indies). It recognises them by their engine (Unity, Unreal, Godot, GameMaker, Ren'Py, RPG Maker),
+  DRM-free, indies, standalone installers, cracked copies and repacks). It recognises them by their engine
+  (Unity, Unreal, Godot, GameMaker, Ren'Py, RPG Maker), their game data files (`.pak`, `.pck`, `.uasset`,
+  `.bundle`…) and emulator/repack markers (Goldberg, CODEX, RUNE, FitGirl, DODI, ElAmigos, CreamAPI…),
   so apps never end up in your library. Add any `.exe` by hand too; 906 fills in its art from the Steam store.
 - **Collections** like Steam's: drag a game onto a collection to file it, or between collections to move it.
   Favourites, search, sorting by playtime or size, and a list view.

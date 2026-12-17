@@ -312,6 +312,11 @@ export default function App() {
     return installSmoothWheelScroll(!(settings.reduced_motion ?? false));
   }, [settings.reduced_motion]);
 
+  // Accent palette: expose the chosen palette to CSS so the whole UI recolors live.
+  useEffect(() => {
+    document.documentElement.dataset.palette = settings.accent_palette ?? "mono";
+  }, [settings.accent_palette]);
+
   // The fullscreen mode also takes the whole screen; leaving it restores the window.
   const bigScreenMounted = useRef(false);
   useEffect(() => {
@@ -1252,7 +1257,10 @@ export default function App() {
                   onPlay={(g) => void handlePlay(g)}
                   onStop={(g) => void handleStop(g)}
                   onToggleFavorite={(g) => void handleToggleFavorite(g)}
-                  onOpenSettings={() => setViewMode("settings")}
+                  onOpenSettings={() => {
+                    setSettingsTab("local");
+                    setViewMode("settings");
+                  }}
                   onOpenDetails={(g) => setDetailsGameId(g.id)}
                 />
               )}
@@ -1314,10 +1322,7 @@ export default function App() {
                 setSettings((prev) => ({ ...prev, collections: next }));
                 void api.saveCollections(next).then(setSettings).catch(() => {});
               }}
-              onOpenSettings={() => {
-                setSettingsTab("local");
-                setViewMode("settings");
-              }}
+              onAddCustomGame={handleAddCustomGame}
               onClose={() => setViewMode("hero")}
               onRefresh={() => void loadLibrary()}
               refreshing={refreshingLibrary}

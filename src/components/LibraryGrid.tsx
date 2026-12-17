@@ -11,6 +11,7 @@ import { dlog } from "../lib/debug";
 import { fallbackArt } from "../lib/fallbackArt";
 import { OVERLAY_FADE } from "../lib/overlayMotion";
 import { useI18n } from "../lib/i18n";
+import { AddGameModal } from "./AddGameModal";
 
 type FilterKind = "all" | "favorites" | GameSource;
 
@@ -32,7 +33,12 @@ interface LibraryGridProps {
   onToggleFavorite: (game: Game) => void;
   collections: GameCollection[];
   onChangeCollections: (next: GameCollection[]) => void;
-  onOpenSettings: () => void;
+  onAddCustomGame: (
+    name: string,
+    exePath: string,
+    heroUrl?: string,
+    coverUrl?: string
+  ) => Promise<void>;
   onClose: () => void;
   onRefresh?: () => void;
   /** Games whose cover was changed by the user. */
@@ -313,7 +319,7 @@ export function LibraryGrid({
   onToggleFavorite,
   collections,
   onChangeCollections,
-  onOpenSettings,
+  onAddCustomGame,
   onClose,
   onRefresh,
   refreshing = false,
@@ -325,6 +331,7 @@ export function LibraryGrid({
     return () => dlog("mount", "LibraryGrid unmounted");
   }, []);
   const { pick } = useI18n();
+  const [showAddGame, setShowAddGame] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterKind>(initialFilter);
   const [sort, setSort] = useState<LibrarySortMode>(defaultSort);
@@ -792,21 +799,30 @@ export function LibraryGrid({
               )}
               <button
                 type="button"
-                onClick={onOpenSettings}
+                onClick={() => setShowAddGame(true)}
                 title={pick("Ajouter un jeu (.exe)", "Add a game (.exe)", "Añadir juego (.exe)", "Spiel hinzufügen (.exe)", "Dodaj grę (.exe)")}
-                className="w-9 h-9 rounded-full bg-black/50 text-white/60 hover:text-white flex items-center justify-center transition"
+                className="h-9 pl-3 pr-4 rounded-full bg-white text-zinc-950 inline-flex items-center gap-1.5 text-xs font-semibold hover:bg-zinc-200 transition"
               >
                 <Plus className="w-4 h-4" />
+                <span>{pick("Ajouter un jeu", "Add a game", "Añadir un juego", "Spiel hinzufügen", "Dodaj grę")}</span>
               </button>
             </div>
           </div>
 
           <div className="pt-4">
           {filteredGames.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center">
+            <div className="h-full flex flex-col items-center justify-center text-center gap-4 py-10">
               <p className="text-sm text-white/45">
                 {pick("Aucun jeu trouvé", "No games found", "No se encontraron juegos", "Keine Spiele gefunden")}
               </p>
+              <button
+                type="button"
+                onClick={() => setShowAddGame(true)}
+                className="h-10 px-5 rounded-full bg-white text-zinc-950 inline-flex items-center gap-2 text-sm font-semibold hover:bg-zinc-200 transition"
+              >
+                <Plus className="w-4 h-4" />
+                {pick("Ajouter un jeu", "Add a game", "Añadir un juego", "Spiel hinzufügen", "Dodaj grę")}
+              </button>
             </div>
           ) : displayMode === "grid" ? (
             <div className="flex flex-col gap-7 pb-4">
@@ -1030,6 +1046,12 @@ export function LibraryGrid({
           </div>
         </div>
       </div>
+      {showAddGame && (
+        <AddGameModal
+          onClose={() => setShowAddGame(false)}
+          onAdd={onAddCustomGame}
+        />
+      )}
     </motion.section>
   );
 }

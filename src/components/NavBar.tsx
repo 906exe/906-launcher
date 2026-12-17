@@ -47,14 +47,14 @@ export function NavBar({
               aria-selected={active}
               onClick={() => onSelectView(item.id)}
               className={`relative h-9 px-4 rounded-full text-sm font-semibold transition-colors ${
-                active ? "text-zinc-950" : "text-white/60 hover:text-white"
+                active ? "text-[color:var(--accent-ink)]" : "text-white/60 hover:text-white"
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="nav-pill"
                   transition={{ type: "spring", stiffness: 460, damping: 36 }}
-                  className="absolute inset-0 rounded-full bg-white"
+                  className="absolute inset-0 rounded-full accent-surface"
                 />
               )}
               <span className="relative">{item.label}</span>

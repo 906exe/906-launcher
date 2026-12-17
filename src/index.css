@@ -2,6 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Accent palette — live recolors the whole UI (buttons, active pills, charts). */
+:root {
+  --accent: #ffffff;
+  --accent-ink: #09090b;
+}
+:root[data-palette="ocean"] {
+  --accent: #56a3d9;
+  --accent-ink: #04131f;
+}
+:root[data-palette="sage"] {
+  --accent: #96dbb6;
+  --accent-ink: #06170f;
+}
+:root[data-palette="amber"] {
+  --accent: #f6c96c;
+  --accent-ink: #1d1302;
+}
+
+/* Primary surfaces pair white background + dark ink; retint them with the accent. */
+html:not([data-palette="mono"]) .bg-white.text-zinc-950,
+html:not([data-palette="mono"]) .bg-white.text-zinc-900 {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+}
+html:not([data-palette="mono"]) .bg-white.text-zinc-950:hover,
+html:not([data-palette="mono"]) .bg-white.text-zinc-900:hover {
+  filter: brightness(1.06);
+}
+
+.accent-surface {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+}
+
 html,
 body,
 #root {

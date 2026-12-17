@@ -137,14 +137,16 @@ export function CorbelSwitch({
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
+      style={on ? { background: "var(--accent)" } : undefined}
       className={`relative inline-flex h-7 w-12 flex-none items-center rounded-full p-[3px] transition-colors duration-300 ${
-        on ? "bg-white" : "bg-white/20"
+        on ? "" : "bg-white/20"
       }`}
     >
       <motion.span
         aria-hidden="true"
+        style={on ? { background: "var(--accent-ink)" } : undefined}
         className={`block h-[22px] w-[22px] rounded-full shadow-sm ${
-          on ? "bg-zinc-950" : "bg-white"
+          on ? "" : "bg-white"
         }`}
         initial={false}
         animate={{ x: on ? 20 : 0 }}
@@ -303,21 +305,89 @@ export function SettingsView({
   const tabLabel = (id: SettingsTab): string => {
     switch (id) {
       case "activity":
-        return pick("Activité", "Activity", "Actividad", "Aktivität");
+        return pick("Statistiques", "Statistics", "Estadísticas", "Statistiken", "Statystyki");
       case "achievements":
         return pick("Succès", "Achievements", "Logros", "Erfolge", "Osiągnięcia");
       case "captures":
-        return pick("Captures", "Captures", "Capturas", "Aufnahmen");
+        return pick("Captures", "Captures", "Capturas", "Aufnahmen", "Nagrania");
       case "boost":
-        return pick("Performance", "Performance", "Rendimiento", "Leistung");
+        return pick("Boost", "Boost", "Boost", "Boost", "Boost");
       case "local":
-        return pick("Jeux locaux", "Local games", "Juegos locales", "Lokale Spiele");
+        return pick("Jeux locaux", "Local games", "Juegos locales", "Lokale Spiele", "Gry lokalne");
       case "plugins":
         return pick("Plugins", "Plugins", "Plugins", "Plugins", "Pluginy");
       case "appearance":
-        return pick("Apparence", "Appearance", "Apariencia", "Darstellung");
+        return pick("Apparence", "Appearance", "Apariencia", "Darstellung", "Wygląd");
       default:
-        return pick("Système", "System", "Sistema", "System");
+        return pick("Système", "System", "Sistema", "System", "System");
+    }
+  };
+  const tabDescription = (id: SettingsTab): string => {
+    switch (id) {
+      case "activity":
+        return pick(
+          "Ton temps de jeu, tes sessions et tes graphiques.",
+          "Your playtime, sessions and charts.",
+          "Tu tiempo de juego, sesiones y gráficos.",
+          "Deine Spielzeit, Sitzungen und Diagramme.",
+          "Twój czas gry, sesje i wykresy."
+        );
+      case "achievements":
+        return pick(
+          "Les succès débloqués dans tes jeux.",
+          "Achievements unlocked in your games.",
+          "Logros desbloqueados en tus juegos.",
+          "Erfolge, die du in deinen Spielen freigeschaltet hast.",
+          "Osiągnięcia odblokowane w twoich grach."
+        );
+      case "captures":
+        return pick(
+          "Clips, captures d'écran, raccourcis et overlay en jeu.",
+          "Clips, screenshots, hotkeys and in-game overlay.",
+          "Clips, capturas, atajos y overlay en juego.",
+          "Clips, Screenshots, Kürzel und In-Game-Overlay.",
+          "Klipy, zrzuty ekranu, skróty i overlay w grze."
+        );
+      case "boost":
+        return pick(
+          "Optimisations appliquées automatiquement quand tu lances un jeu.",
+          "Optimizations applied automatically when you launch a game.",
+          "Optimizaciones aplicadas automáticamente al iniciar un juego.",
+          "Optimierungen, die beim Spielstart automatisch angewendet werden.",
+          "Optymalizacje stosowane automatycznie przy uruchamianiu gry."
+        );
+      case "local":
+        return pick(
+          "Ajoute un jeu depuis son fichier .exe ou choisis un jeu déjà trouvé sur ce PC.",
+          "Add a game from its .exe file or pick one already found on this PC.",
+          "Añade un juego desde su archivo .exe o elige uno ya encontrado en este PC.",
+          "Füge ein Spiel über seine .exe-Datei hinzu oder wähle ein bereits gefundenes Spiel.",
+          "Dodaj grę z pliku .exe lub wybierz grę już znalezioną na tym PC."
+        );
+      case "plugins":
+        return pick(
+          "Extensions qui branchent d'autres launchers et plateformes.",
+          "Extensions that hook up other launchers and platforms.",
+          "Extensiones que conectan otros launchers y plataformas.",
+          "Erweiterungen, die weitere Launcher und Plattformen anbinden.",
+          "Rozszerzenia podłączające inne launchetry i platformy."
+        );
+      case "appearance":
+        return pick(
+          "Couleur d'accent, fond de l'accueil et éléments affichés.",
+          "Accent color, home background and visible elements.",
+          "Color de acento, fondo de inicio y elementos visibles.",
+          "Akzentfarbe, Startseiten-Hintergrund und sichtbare Elemente.",
+          "Kolor akcentu, tło strony głównej i widoczne elementy."
+        );
+      default:
+        return pick(
+          "Langue, lancement des jeux, Discord et mises à jour.",
+          "Language, game launching, Discord and updates.",
+          "Idioma, lanzamiento de juegos, Discord y actualizaciones.",
+          "Sprache, Spielstart, Discord und Updates.",
+          "Język, uruchamianie gier, Discord i aktualizacje."
+        );
     }
   };
   const [captureError, setCaptureError] = useState<string | null>(null);
@@ -505,10 +575,13 @@ export function SettingsView({
         <h2 className="text-[2.6rem] font-extrabold leading-none tracking-tight text-white">
           {pick("Paramètres", "Settings", "Ajustes", "Einstellungen", "Ustawienia")}
         </h2>
+        <p className="mt-2.5 text-sm text-white/50 max-w-2xl leading-relaxed">
+          {tabDescription(tab)}
+        </p>
         <nav
           role="tablist"
           aria-label={pick("Sections des paramètres", "Settings sections", "Secciones de ajustes", "Einstellungsbereiche", "Sekcje ustawień")}
-          className="mt-6 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+          className="mt-5 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
         >
           {tabs.map((t) => {
             const active = t.id === tab;
@@ -1821,18 +1894,20 @@ export function SettingsView({
                     <div>
                       <div className="text-sm font-semibold text-white">
                         {pick(
-                          "Palette des graphiques d'activité",
-                          "Activity charts palette",
-                          "Paleta de gráficos de actividad",
-                          "Farbpalette für Aktivitätsdiagramme"
+                          "Couleur d'accent",
+                          "Accent color",
+                          "Color de acento",
+                          "Akzentfarbe",
+                          "Kolor akcentu"
                         )}
                       </div>
                       <div className="text-xs text-white/50 mt-0.5">
                         {pick(
-                          "Appliquée aux barres et calendriers d'activité",
-                          "Applied to activity bars and heatmaps",
-                          "Aplicada a barras y calendarios de actividad",
-                          "Wird auf Balken und Aktivitätskalender angewendet"
+                          "Change les boutons, onglets et graphiques dans toute l'interface",
+                          "Recolors buttons, tabs and charts across the whole interface",
+                          "Cambia botones, pestañas y gráficos en toda la interfaz",
+                          "Färbt Buttons, Tabs und Diagramme in der gesamten Oberfläche um",
+                          "Zmienia kolory przycisków, kart i wykresów w całym interfejsie"
                         )}
                       </div>
                     </div>
@@ -1871,18 +1946,20 @@ export function SettingsView({
                     <div>
                       <div className="text-sm font-semibold text-white">
                         {pick(
-                          "Vignette d'arrière-plan (Hero)",
-                          "Background vignette (Hero)",
-                          "Viñeta de fondo (Hero)",
-                          "Hintergrund-Vignette (Hero)"
+                          "Assombrissement du fond (accueil)",
+                          "Background darkening (home)",
+                          "Oscurecimiento del fondo (inicio)",
+                          "Hintergrundabdunklung (Startseite)",
+                          "Przyciemnienie tła (strona główna)"
                         )}
                       </div>
                       <div className="text-xs text-white/50 mt-0.5">
                         {pick(
-                          "Contrôle l'assombrissement du fond pour la lisibilité du logo",
-                          "Controls background darkening for logo readability",
-                          "Controla el oscurecimiento del fondo para legibilidad del logo",
-                          "Steuert die Hintergrundabdunklung für bessere Lesbarkeit"
+                          "Règle la noirceur du fond derrière le logo pour qu'il reste lisible",
+                          "Controls how dark the background gets behind the logo so it stays readable",
+                          "Controla la oscuridad del fondo detrás del logo para que siga legible",
+                          "Steuert, wie dunkel der Hintergrund hinter dem Logo wird, damit es lesbar bleibt",
+                          "Określa ciemność tła za logo, aby pozostało czytelne"
                         )}
                       </div>
                     </div>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://906exe.github.io/906-launcher/sitemap.xml

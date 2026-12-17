@@ -1,0 +1,33 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+website/node_modules/
+website/dist/
+website/dist-ssr/
+website/.vercel/
+.vercel/
+src-tauri/target/
+src-tauri/gen/schemas/
+release/
+*.local
+
+# Secrets & Environment Variables
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+*secret*
+settings.json
+
+# IDE / Agent / Temp
+.sixth/
+AGENTS.md
+.DS_Store
+Thumbs.db
+*.log
+website/*.html
+!website/index.html

@@ -1,0 +1,73 @@
+name: Deploy 906 Website to GitHub Pages
+
+on:
+  push:
+    branches: ["master", "main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: website/package-lock.json
+
+      - name: Install dependencies
+        working-directory: website
+        run: npm ci
+
+      - name: Resolve GitHub Pages path
+        id: pages
+        run: |
+          set -euo pipefail
+          REPO="${{ github.event.repository.name }}"
+          OWNER="${{ github.repository_owner }}"
+          if [ "$REPO" = "${OWNER}.github.io" ]; then
+            BASE="/"
+          else
+            BASE="/${REPO}/"
+          fi
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "origin=https://${OWNER}.github.io" >> "$GITHUB_OUTPUT"
+
+      - name: Build website
+        working-directory: website
+        env:
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base }}
+          VITE_SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
+        run: npm run build
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

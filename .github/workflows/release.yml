@@ -1,0 +1,193 @@
+name: Release 906 (Windows, macOS & Linux)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+
+jobs:
+  build:
+    name: Build (${{ matrix.slug }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            slug: windows
+            args: ""
+          - platform: ubuntu-22.04
+            slug: linux
+            args: ""
+          - platform: macos-latest
+            slug: macos
+            args: "--target universal-apple-darwin"
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install Linux dependencies
+        if: matrix.slug == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev patchelf libgtk-3-dev libayatana-appindicator3-dev libudev-dev pkg-config
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.slug == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Verify updater signing secret
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Missing TAURI_SIGNING_PRIVATE_KEY repository secret. The public key in src-tauri/tauri.conf.json must match the private key stored in repository secrets."
+            exit 1
+          fi
+
+      # tauri.updater.conf.json turns on signed updater artifacts (.sig files),
+      # used by the in-app silent auto-update.
+      - name: Build Tauri app
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri build -- --config src-tauri/tauri.updater.conf.json ${{ matrix.args }}
+
+      # Each platform writes release-assets/ (published files) and
+      # updater/<os>.json (its entries for latest.json).
+      - name: Prepare release assets (Windows)
+        if: matrix.slug == 'windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets updater
+          EXE=$(ls src-tauri/target/release/bundle/nsis/*.exe | head -n 1)
+          cp "$EXE" release-assets/906-Windows-Setup.exe
+          MSI=$(ls src-tauri/target/release/bundle/msi/*.msi 2>/dev/null | head -n 1 || true)
+          if [ -n "$MSI" ]; then cp "$MSI" release-assets/906-Windows.msi; fi
+          URL="https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}/906-Windows-Setup.exe"
+          jq -n --arg sig "$(cat "$EXE.sig")" --arg url "$URL" \
+            '{"windows-x86_64": {signature: $sig, url: $url}}' > updater/windows.json
+          ls -la release-assets
+
+      - name: Prepare release assets (macOS)
+        if: matrix.slug == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets updater
+          BUNDLE=src-tauri/target/universal-apple-darwin/release/bundle
+          cp "$(ls $BUNDLE/dmg/*.dmg | head -n 1)" release-assets/906-macOS.dmg
+          TARBALL=$(ls $BUNDLE/macos/*.app.tar.gz | head -n 1)
+          cp "$TARBALL" release-assets/906-macOS.app.tar.gz
+          URL="https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}/906-macOS.app.tar.gz"
+          jq -n --arg sig "$(cat "$TARBALL.sig")" --arg url "$URL" \
+            '{"darwin-aarch64": {signature: $sig, url: $url}, "darwin-x86_64": {signature: $sig, url: $url}}' > updater/macos.json
+          ls -la release-assets
+
+      - name: Prepare release assets (Linux)
+        if: matrix.slug == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets updater
+          BUNDLE=src-tauri/target/release/bundle
+          APPIMAGE=$(ls $BUNDLE/appimage/*.AppImage | head -n 1)
+          cp "$APPIMAGE" release-assets/906-Linux.AppImage
+          DEB=$(ls $BUNDLE/deb/*.deb 2>/dev/null | head -n 1 || true)
+          if [ -n "$DEB" ]; then cp "$DEB" release-assets/906-Linux.deb; fi
+          RPM=$(ls $BUNDLE/rpm/*.rpm 2>/dev/null | head -n 1 || true)
+          if [ -n "$RPM" ]; then cp "$RPM" release-assets/906-Linux.rpm; fi
+          URL="https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}/906-Linux.AppImage"
+          jq -n --arg sig "$(cat "$APPIMAGE.sig")" --arg url "$URL" \
+            '{"linux-x86_64": {signature: $sig, url: $url}}' > updater/linux.json
+          ls -la release-assets
+
+      - name: Upload release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-${{ matrix.slug }}
+          path: release-assets/*
+          if-no-files-found: error
+
+      - name: Upload updater entry
+        uses: actions/upload-artifact@v4
+        with:
+          name: updater-${{ matrix.slug }}
+          path: updater/*.json
+          if-no-files-found: error
+
+  # One publish job creates the release once and uploads every platform plus
+  # latest.json, the manifest installed copies of 906 poll to update themselves.
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-assets-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Download updater entries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: updater-*
+          merge-multiple: true
+          path: updater
+
+      - name: Build latest.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          jq -s --arg version "$VERSION" \
+            --arg notes "906 ${RELEASE_TAG}" \
+            --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{version: $version, notes: $notes, pub_date: $date, platforms: add}' \
+            updater/*.json > latest.json
+          cat latest.json
+          ls -la release-assets
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "906 ${{ env.RELEASE_TAG }}"
+          body: "906 Desktop Launcher - Windows, macOS & Linux builds."
+          draft: false
+          prerelease: false
+          files: |
+            release-assets/*
+            latest.json

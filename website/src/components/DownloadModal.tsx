@@ -76,9 +76,7 @@ export function DownloadModal({ open, onClose, palette }: DownloadModalProps) {
             {/* Installers linking directly to GitHub v0.1.0 Release */}
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
               <a
-                href={LAUNCHER_LINKS.release}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={LAUNCHER_LINKS.windowsDownload}
                 className="906-press block text-left rounded-[20px] p-4"
                 style={{
                   backgroundColor: palette.primaryHex,
@@ -101,9 +99,7 @@ export function DownloadModal({ open, onClose, palette }: DownloadModalProps) {
               </a>
 
               <a
-                href={LAUNCHER_LINKS.release}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={LAUNCHER_LINKS.macosDownload}
                 className="906-press block text-left rounded-[20px] p-4 bg-[#363636] hover:bg-[#424242] text-white"
               >
                 <div className="flex items-center justify-between text-zinc-300">
@@ -122,9 +118,7 @@ export function DownloadModal({ open, onClose, palette }: DownloadModalProps) {
               </a>
 
               <a
-                href={LAUNCHER_LINKS.release}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={LAUNCHER_LINKS.linuxDownload}
                 className="906-press block text-left rounded-[20px] p-4 bg-[#363636] hover:bg-[#424242] text-white"
               >
                 <div className="flex items-center justify-between text-zinc-300">

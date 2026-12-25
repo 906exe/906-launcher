@@ -140,9 +140,7 @@ export function HeroSection({
                     </div>
 
                     <a
-                      href={LAUNCHER_LINKS.release}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={LAUNCHER_LINKS.windowsDownload}
                       onClick={() => setDropdownOpen(false)}
                       className="w-full grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 rounded-[14px] hover:bg-[#3f3f3f] transition-colors text-left"
                     >
@@ -163,9 +161,7 @@ export function HeroSection({
                     </a>
 
                     <a
-                      href={LAUNCHER_LINKS.release}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={LAUNCHER_LINKS.macosDownload}
                       onClick={() => setDropdownOpen(false)}
                       className="w-full grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 rounded-[14px] hover:bg-[#3f3f3f] transition-colors text-left"
                     >
@@ -186,9 +182,7 @@ export function HeroSection({
                     </a>
 
                     <a
-                      href={LAUNCHER_LINKS.release}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={LAUNCHER_LINKS.linuxDownload}
                       onClick={() => setDropdownOpen(false)}
                       className="w-full grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 rounded-[14px] hover:bg-[#3f3f3f] transition-colors text-left"
                     >

@@ -87,6 +87,12 @@ export const LAUNCHER_LINKS = {
   discord: "https://discord.gg/rN3NNUNW6S",
   github: "https://github.com/906exe/906-launcher",
   release: "https://github.com/906exe/906-launcher/releases/latest",
+  windowsDownload:
+    "https://github.com/906exe/906-launcher/releases/latest/download/906-Windows-Setup.exe",
+  macosDownload:
+    "https://github.com/906exe/906-launcher/releases/latest/download/906-macOS.dmg",
+  linuxDownload:
+    "https://github.com/906exe/906-launcher/releases/latest/download/906-Linux.AppImage",
 } as const;
 
 export const ECOSYSTEM_CARDS = [
